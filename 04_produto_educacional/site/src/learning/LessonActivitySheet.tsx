@@ -1,4 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+
+// Cole aqui a URL do Web App gerada no Google Apps Script da sua planilha
+// (ou defina VITE_GOOGLE_SCRIPT_URL no arquivo .env antes do build).
+export const GOOGLE_SCRIPT_URL: string =
+  import.meta.env.VITE_GOOGLE_SCRIPT_URL ??
+  'https://script.google.com/macros/s/AKfycbz41lkTQqjEYGwkxlYTja9K8yVmQnEpTeiu6JM2F2qDy2H_r0evCHyE-pcTnrHPgP8y/exec';
 
 export interface TableQuestionSpec {
   columns: readonly string[];
@@ -22,6 +28,45 @@ export interface LessonActivitySpec {
   lessonTitle: string;
   situation: string;
   questions: readonly ActivityQuestion[];
+}
+
+interface StoredLessonState {
+  answers: Record<string, string>;
+  updatedAt?: string;
+  submittedAt?: string;
+}
+
+const STUDENT_NAME_KEY = 'ml-project-student-name';
+
+function loadStudentName(): string {
+  try {
+    return window.localStorage.getItem(STUDENT_NAME_KEY) ?? '';
+  } catch {
+    return '';
+  }
+}
+
+function loadLessonState(moduleId: string): StoredLessonState {
+  try {
+    const raw = window.localStorage.getItem(`ml-project-respostas-${moduleId}`);
+    if (!raw) return { answers: {} };
+    const parsed = JSON.parse(raw) as StoredLessonState;
+    return {
+      answers: parsed.answers ?? {},
+      updatedAt: parsed.updatedAt,
+      submittedAt: parsed.submittedAt,
+    };
+  } catch {
+    return { answers: {} };
+  }
+}
+
+function loadPredictionNote(moduleId: string): string {
+  try {
+    return window.localStorage.getItem(`ml-project-prediction-${moduleId}`) ?? '';
+  } catch {
+    return '';
+  }
 }
 
 function cellKey(questionId: string, rowId: string, colIndex: number): string {
@@ -68,31 +113,126 @@ function triggerDownload(filename: string, content: string, mimeType: string) {
 }
 
 export function LessonActivitySheet({ spec }: { spec: LessonActivitySpec }) {
-  // Em conformidade com o protocolo ético (CEP/ICS-UFPA), a plataforma não
-  // persiste respostas nem dados pessoais e não envia informações a servidores externos.
-  const [participantCode, setParticipantCode] = useState<string>('');
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [studentName, setStudentName] = useState<string>(() => loadStudentName());
+  const [answers, setAnswers] = useState<Record<string, string>>(() => loadLessonState(spec.moduleId).answers);
+  const [savedTime, setSavedTime] = useState<string | undefined>(() => loadLessonState(spec.moduleId).updatedAt);
+  const [submittedAt, setSubmittedAt] = useState<string | undefined>(() => loadLessonState(spec.moduleId).submittedAt);
+  const [sending, setSending] = useState(false);
+  const [sendError, setSendError] = useState<string | null>(null);
   const [confirmClear, setConfirmClear] = useState(false);
 
-  const handleAnswerChange = (key: string, value: string) => {
-    setAnswers((prev) => ({ ...prev, [key]: value }));
+  useEffect(() => {
+    const loaded = loadLessonState(spec.moduleId);
+    setAnswers(loaded.answers);
+    setSavedTime(loaded.updatedAt);
+    setSubmittedAt(loaded.submittedAt);
+    setSendError(null);
     setConfirmClear(false);
+  }, [spec.moduleId]);
+
+  const persistLesson = (nextAnswers: Record<string, string>, nextUpdatedAt?: string, nextSubmittedAt?: string) => {
+    try {
+      window.localStorage.setItem(
+        `ml-project-respostas-${spec.moduleId}`,
+        JSON.stringify({ answers: nextAnswers, updatedAt: nextUpdatedAt, submittedAt: nextSubmittedAt }),
+      );
+    } catch {
+      // Ignora erro de armazenamento local bloqueado
+    }
+  };
+
+  const handleNameChange = (value: string) => {
+    setStudentName(value);
+    setSendError(null);
+    try {
+      window.localStorage.setItem(STUDENT_NAME_KEY, value);
+    } catch {
+      // Ignora erro de armazenamento local bloqueado
+    }
+  };
+
+  const handleAnswerChange = (key: string, value: string) => {
+    if (submittedAt) return;
+    const nextAnswers = { ...answers, [key]: value };
+    const now = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+    setAnswers(nextAnswers);
+    setSavedTime(now);
+    persistLesson(nextAnswers, now, submittedAt);
+  };
+
+  const handleSubmitToTeacher = async () => {
+    const trimmedName = studentName.trim();
+    if (!trimmedName) {
+      setSendError('Digite seu nome completo antes de enviar.');
+      return;
+    }
+    if (!GOOGLE_SCRIPT_URL) {
+      setSendError('O envio online ainda não foi configurado. Use "Baixar respostas (.txt)" por enquanto.');
+      return;
+    }
+
+    setSending(true);
+    setSendError(null);
+
+    const payload = {
+      studentName: trimmedName,
+      moduleId: spec.moduleId,
+      lessonTitle: spec.lessonTitle,
+      submittedIso: new Date().toISOString(),
+      initialPrediction: loadPredictionNote(spec.moduleId).trim(),
+      responses: spec.questions.map((q) => ({
+        id: q.id,
+        title: q.title,
+        answer: formatQuestionAnswer(q, answers),
+      })),
+    };
+
+    try {
+      const response = await fetch(GOOGLE_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      const result = (await response.json()) as { ok?: boolean; error?: string };
+      if (!result.ok) {
+        throw new Error(result.error ?? 'Falha ao gravar na planilha.');
+      }
+      const now = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      setSubmittedAt(now);
+      persistLesson(answers, savedTime ?? now, now);
+    } catch {
+      setSendError(
+        'Não foi possível confirmar o envio na planilha (verifique a URL do Apps Script ou a permissão "Qualquer pessoa"). Use "Baixar respostas (.txt)" para não perder seu registro.',
+      );
+    } finally {
+      setSending(false);
+    }
   };
 
   const handleDownloadTxt = () => {
-    const codeLabel = participantCode.trim() || 'sem-codigo';
+    const nameLabel = studentName.trim() || 'sem-nome';
     const dateStr = new Date().toLocaleDateString('pt-BR');
+    const prediction = loadPredictionNote(spec.moduleId);
     const lines: string[] = [
       `============================================================`,
-      `RASCUNHO FORMATIVO — ${spec.lessonTitle}`,
+      `FOLHA DIGITAL DO ESTUDANTE — ${spec.lessonTitle}`,
       `============================================================`,
-      `Código do participante: ${codeLabel}`,
+      `Estudante: ${nameLabel}`,
       `Data: ${dateStr}`,
       ``,
       `Situação-problema:`,
       spec.situation,
       ``,
     ];
+
+    if (prediction.trim()) {
+      lines.push(`--- Previsão inicial (antes de alterar o controle) ---`);
+      lines.push(prediction.trim());
+      lines.push(``);
+    }
 
     spec.questions.forEach((q) => {
       lines.push(`--- ${q.title} ---`);
@@ -101,9 +241,9 @@ export function LessonActivitySheet({ spec }: { spec: LessonActivitySpec }) {
       lines.push(``);
     });
 
-    const safeCode = codeLabel.toLowerCase().replace(/[^a-z0-9_-]+/g, '_');
+    const safeName = nameLabel.toLowerCase().replace(/[^a-z0-9_-]+/g, '_');
     triggerDownload(
-      `rascunho_${spec.moduleId}_${safeCode}.txt`,
+      `respostas_${spec.moduleId}_${safeName}.txt`,
       lines.join('\n'),
       'text/plain;charset=utf-8',
     );
@@ -115,27 +255,37 @@ export function LessonActivitySheet({ spec }: { spec: LessonActivitySpec }) {
       return;
     }
     setAnswers({});
-    setParticipantCode('');
+    setSavedTime(undefined);
+    setSubmittedAt(undefined);
+    setSendError(null);
     setConfirmClear(false);
+    try {
+      window.localStorage.removeItem(`ml-project-respostas-${spec.moduleId}`);
+      window.localStorage.removeItem(`ml-project-prediction-${spec.moduleId}`);
+    } catch {
+      // Ignora erro de armazenamento local bloqueado
+    }
   };
 
   const answeredCount = spec.questions.filter((q) => isQuestionAnswered(q, answers)).length;
+  const isLocked = Boolean(submittedAt);
 
   return (
     <section className="activity-sheet-card" aria-label={`Atividade da aula: ${spec.lessonTitle}`}>
       <div className="activity-sheet-head">
         <div>
-          <span className="section-number">05 / ROTEIRO FORMATIVO (PREVER — OBSERVAR — EXPLICAR)</span>
+          <span className="section-number">05 / ATIVIDADE DA SEQUÊNCIA DIDÁTICA</span>
           <h3>{spec.lessonTitle}</h3>
         </div>
         <div className="activity-participant-box">
-          <label htmlFor={`participant-code-${spec.moduleId}`}>Código do participante (opcional)</label>
+          <label htmlFor={`student-name-${spec.moduleId}`}>Seu nome completo</label>
           <input
-            id={`participant-code-${spec.moduleId}`}
-            onChange={(e) => setParticipantCode(e.target.value)}
-            placeholder="Ex.: E01 (não digite seu nome)"
+            disabled={isLocked}
+            id={`student-name-${spec.moduleId}`}
+            onChange={(e) => handleNameChange(e.target.value)}
+            placeholder="Digite seu nome completo"
             type="text"
-            value={participantCode}
+            value={studentName}
           />
         </div>
       </div>
@@ -171,6 +321,7 @@ export function LessonActivitySheet({ spec }: { spec: LessonActivitySpec }) {
                             <td key={key}>
                               <input
                                 aria-label={`${row.label} — ${colName}`}
+                                disabled={isLocked}
                                 onChange={(e) => handleAnswerChange(key, e.target.value)}
                                 placeholder={row.placeholder ?? 'Digite aqui...'}
                                 type="text"
@@ -187,9 +338,10 @@ export function LessonActivitySheet({ spec }: { spec: LessonActivitySpec }) {
             ) : (
               <textarea
                 aria-label={q.title}
+                disabled={isLocked}
                 id={`q-${spec.moduleId}-${q.id}`}
                 onChange={(e) => handleAnswerChange(q.id, e.target.value)}
-                placeholder="Rascunhe aqui sua hipótese ou registre diretamente na folha em papel..."
+                placeholder="Escreva sua resposta e explique como pensou..."
                 rows={q.rows ?? 3}
                 value={answers[q.id] ?? ''}
               />
@@ -198,25 +350,40 @@ export function LessonActivitySheet({ spec }: { spec: LessonActivitySpec }) {
         ))}
       </div>
 
+      {sendError && (
+        <p className="activity-error" role="alert">
+          {sendError}
+        </p>
+      )}
+
+      {submittedAt && (
+        <p className="activity-submitted-banner" role="status">
+          Respostas enviadas para o professor às {submittedAt}. Os campos foram bloqueados nesta tela.
+        </p>
+      )}
+
       <div className="activity-sheet-footer">
         <div className="activity-status">
           <span>
-            {answeredCount}/{spec.questions.length} item(ns) rascunhado(s) · Uso formativo em tela
+            {answeredCount}/{spec.questions.length} respondida(s)
+            {savedTime ? ` · Salvo neste computador às ${savedTime}` : ' · Salvamento automático local'}
           </span>
-          <small>
-            Privacidade e Ética (CEP/UFPA): nenhuma resposta digitada aqui fica salva ou é enviada pela internet. Os
-            registros da pesquisa são entregues em papel ao professor.
-          </small>
+          <small>Ao clicar em enviar, suas respostas são registradas para o professor (você também pode baixar em .txt).</small>
         </div>
         <div className="activity-actions">
-          <button className="primary-button" onClick={() => window.print()} type="button">
-            Imprimir folha
+          <button
+            className="primary-button"
+            disabled={sending || isLocked}
+            onClick={handleSubmitToTeacher}
+            type="button"
+          >
+            {sending ? 'Enviando...' : isLocked ? 'Enviado ao professor' : 'Enviar respostas para o professor'}
           </button>
           <button className="step-button" onClick={handleDownloadTxt} type="button">
-            Baixar rascunho (.txt)
+            Baixar respostas (.txt)
           </button>
           <button className="reset-button" onClick={handleClear} type="button">
-            {confirmClear ? 'Confirmar limpeza' : 'Limpar tela'}
+            {confirmClear ? 'Confirmar limpeza' : 'Limpar para outro aluno'}
           </button>
         </div>
       </div>
