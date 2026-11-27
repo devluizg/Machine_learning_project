@@ -1,41 +1,50 @@
 \chapter{Registros curtos dos encontros 2, 4 e 6}
 
-\noindent Código do participante: \rule{4cm}{0.4pt}\hspace{0.8cm} Data: \rule{2.8cm}{0.4pt}
+\noindent Código do participante: \rule{4cm}{0.4pt} \hfill Data: \rule{2.8cm}{0.4pt}
 
-\noindent Em cada encontro, escreva a previsão antes de mexer nos controles e a explicação depois de explorar a tela.
+\noindent Em cada encontro, siga a ordem guiada: responda primeiro à Pergunta 1 \textbf{antes} de mexer nos controles da plataforma; depois explore a tela e responda às Perguntas 2 e 3.
 
 \section*{Encontro 2 --- Regressão linear}
 
-Cenário: quantidade de passos e distância percorrida; na aula, a turma construiu coletivamente a tabela com medidas de objetos da sala.
+Cenário: quantidade de passos e distância percorrida (com tabela construída coletivamente pela turma).
 
-\noindent Antes de alterar o controle, prevejo que:
+\begin{enumerate}
+    \item \textbf{Sua previsão (antes de mexer no controle):} Olhe o gráfico sem alterar nada ainda. Se você aumentar a inclinação da reta, você acha que a distância prevista para 20 passos vai aumentar, diminuir ou continuar igual? Escreva sua escolha e explique em uma frase por quê.
+    \vspace{0.7cm}\par\noindent\rule{0.95\linewidth}{0.4pt}\par
 
-\vspace{1cm}\par\noindent\rule{0.95\linewidth}{0.4pt}\par
+    \item \textbf{O que você viu (depois de mexer no controle):} Agora aumente a inclinação da reta no simulador e observe a linha e os erros. O que aconteceu com a previsão para 20 passos? O resultado confirmou ou contrariou sua previsão da Pergunta 1?
+    \vspace{0.7cm}\par\noindent\rule{0.95\linewidth}{0.4pt}\par
 
-\noindent Depois de explorar, observo que:
-
-\vspace{1cm}\par\noindent\rule{0.95\linewidth}{0.4pt}\par
+    \item \textbf{Pensando nos limites da reta:} Se um ponto real da tabela ficar muito longe da reta, o que isso mostra sobre o erro da previsão naquele ponto? A reta consegue acertar exatamente todos os casos? Explique.
+    \vspace{0.7cm}\par\noindent\rule{0.95\linewidth}{0.4pt}\par
+\end{enumerate}
 
 \section*{Encontro 4 --- \textit{k}-NN}
 
-Cenário: comidas fictícias descritas pela doçura e pela acidez, com classificação a partir da distância entre os pontos e do número de vizinhos.
+Cenário: comidas fictícias descritas por doçura e acidez, classificadas pela votação dos vizinhos mais próximos.
 
-\noindent Antes de alterar o controle, prevejo que:
+\begin{enumerate}
+    \item \textbf{Sua previsão (antes de mudar o número de vizinhos $k$):} Sem mexer no controle ainda: se você aumentar o número de vizinhos ($k$) de 1 para 5 ou 7, você acha que a categoria escolhida para a comida nova vai continuar igual ou pode mudar? Explique por quê.
+    \vspace{0.7cm}\par\noindent\rule{0.95\linewidth}{0.4pt}\par
 
-\vspace{1cm}\par\noindent\rule{0.95\linewidth}{0.4pt}\par
+    \item \textbf{O que você viu (depois de mudar o valor de $k$):} Agora aumente o valor de $k$ no simulador e observe quais pontos passam a votar. Quais pontos novos entraram na votação e o que aconteceu com a categoria escolhida? Isso confirmou sua previsão da Pergunta 1?
+    \vspace{0.7cm}\par\noindent\rule{0.95\linewidth}{0.4pt}\par
 
-\noindent Depois de explorar, observo que:
-
-\vspace{1cm}\par\noindent\rule{0.95\linewidth}{0.4pt}\par
+    \item \textbf{O papel da distância:} Por que o \textit{k}-NN olha primeiro os exemplos mais próximos da comida nova em vez de usar todos os pontos do gráfico ao mesmo tempo? Explique.
+    \vspace{0.7cm}\par\noindent\rule{0.95\linewidth}{0.4pt}\par
+\end{enumerate}
 
 \section*{Encontro 6 --- \textit{k}-means}
 
-Cenário: o mesmo par de comidas fictícias, sem categoria prévia, usado para formar grupos por proximidade.
+Cenário: o mesmo par de comidas fictícias (doçura e acidez), agora sem categorias prontas, para formar grupos por proximidade aos centros (centroides).
 
-\noindent Antes de alterar o controle, prevejo que:
+\begin{enumerate}
+    \item \textbf{Sua previsão (antes de alterar o número de grupos):} Sem mexer no controle ainda: se você pedir para o sistema formar 3 grupos em vez de 2, o que você acha que vai acontecer com a posição dos centros (centroides) e com os pontos perto das bordas? Explique.
+    \vspace{0.7cm}\par\noindent\rule{0.95\linewidth}{0.4pt}\par
 
-\vspace{1cm}\par\noindent\rule{0.95\linewidth}{0.4pt}\par
+    \item \textbf{O que você viu (depois de atualizar os grupos):} Agora mude o número de grupos e clique para atualizar os centros na tela. Como os centros se moveram e quais pontos trocaram de grupo? Isso confirmou sua previsão da Pergunta 1?
+    \vspace{0.7cm}\par\noindent\rule{0.95\linewidth}{0.4pt}\par
 
-\noindent Depois de explorar, observo que:
-
-\vspace{1cm}\par\noindent\rule{0.95\linewidth}{0.4pt}\par
+    \item \textbf{Classificar vs. Agrupar:} Qual é a principal diferença entre o que fizemos no \textit{k}-NN (Aula 4) e o que fizemos hoje no \textit{k}-means, observando se os dados já vêm ou não com categorias prontas?
+    \vspace{0.7cm}\par\noindent\rule{0.95\linewidth}{0.4pt}\par
+\end{enumerate}
