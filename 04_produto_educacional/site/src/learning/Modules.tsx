@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { controles, pontoP07, pontosBase } from '../data/regressao-linear';
 import { calcularMSE, calcularResiduos, formatarNumero, prever, regressaoOLS, trainLinearGradient } from '../domain/regression';
 import { assignClusters, classifyKnn, classifyLinearSvm, logisticFromWeights, logisticProbability, moveCentroids, pointDistance, predictDecisionTree, trainDecisionTree, trainLinearSvm, trainLogistic, withinClusterSumOfSquares } from './experiments';
 import type { BinaryObservation, DistanceMetric, LabeledPoint, LinearSvmFit, PlanePoint, TreeNode } from './experiments';
-import { QuickCheck } from './GuidedLearning';
 import type { QuickCheckSpec } from './GuidedLearning';
 import { LessonActivitySheet } from './LessonActivitySheet';
 import { lessonActivities } from './lessonActivities';
@@ -18,13 +17,13 @@ const activityIdByQuestion: Record<string, string> = {
   'Como surgem grupos sem rótulos prévios?': 'kmeans',
 };
 
-const practiceByQuestion: Record<string, { task: string; use: string; limit: string }> = {
-  'Como uma reta resume uma tendência?': { task: 'Na exploração livre, inclua P07. A reta de menor erro muda? Explique por que um único ponto distante pode ter tanta influência.', use: 'Estimar uma tendência aproximadamente linear dentro da faixa observada.', limit: 'Valores atípicos e extrapolação podem distorcer previsões.' },
-  'Como uma curva vira uma decisão?': { task: 'Na exploração livre, compare as classes separadas e sobrepostas. Mude só o limiar: a porcentagem mudou ou apenas a decisão?', use: 'Estimar chances de duas categorias quando existem exemplos rotulados.', limit: 'A probabilidade estimada pode estar mal calibrada; acerto no treino não garante generalização.' },
-  'Como uma fronteira separa duas classes?': { task: 'Compare a fronteira escolhida por você com a sugerida pelo algoritmo. Depois inclua o ponto próximo: o que acontece com a margem?', use: 'Classificar dois conjuntos quando uma fronteira aproximadamente reta faz sentido.', limit: 'Classes sobrepostas, pontos atípicos e fronteiras curvas podem exigir outra estratégia.' },
-  'Quem decide a classe de um ponto novo?': { task: 'Na exploração livre, escolha centro e borda; compare k = 1 e k = 7. Onde a decisão passa a ignorar detalhes locais?', use: 'Classificar conjuntos pequenos, quando proximidade tem significado.', limit: 'Escalas diferentes e muitos atributos podem tornar distância pouco informativa.' },
-  'Como a árvore aprende perguntas a partir dos exemplos?': { task: 'Compare profundidades 0, 2 e 4. O acerto nos exemplos aumenta? Isso prova que acertará casos novos?', use: 'Explicar uma decisão por perguntas em sequência.', limit: 'Árvores profundas podem decorar os dados usados para construí-las.' },
-  'Como surgem grupos sem rótulos prévios?': { task: 'Na exploração livre, comece com centros próximos e depois espalhados. Compare o caminho da WSS e os grupos finais.', use: 'Explorar padrões em dados sem categorias conhecidas.', limit: 'O número de grupos deve ser escolhido; faixas alongadas podem não combinar com centros redondos.' },
+const practiceByQuestion: Record<string, { use: string; limit: string }> = {
+  'Como uma reta resume uma tendência?': { use: 'Estimar uma tendência aproximadamente linear dentro da faixa observada.', limit: 'Valores muito distantes (atípicos) e previsões fora da faixa medida podem distorcer o resultado.' },
+  'Como uma curva vira uma decisão?': { use: 'Estimar chances de duas categorias quando existem exemplos rotulados.', limit: 'A probabilidade estimada depende dos exemplos vistos e pode errar em casos sobrepostos.' },
+  'Como uma fronteira separa duas classes?': { use: 'Separar dois grupos quando uma linha divisória faz sentido.', limit: 'Grupos misturados na borda ou divisões curvas podem causar erros de classificação.' },
+  'Quem decide a classe de um ponto novo?': { use: 'Classificar exemplos comparando a proximidade com casos conhecidos.', limit: 'Mudar o número de vizinhos (k) ou a escala das medidas pode alterar a votação.' },
+  'Como a árvore aprende perguntas a partir dos exemplos?': { use: 'Tomar decisões seguindo perguntas simples em sequência ("se... então...").', limit: 'Regras demais e muito rígidas podem decorar os exemplos antigos e errar casos novos.' },
+  'Como surgem grupos sem rótulos prévios?': { use: 'Organizar dados em grupos por proximidade quando não existem categorias prontas.', limit: 'O formato dos grupos muda conforme a quantidade de centros escolhida.' },
 };
 
 interface LabProps {
@@ -34,7 +33,7 @@ interface LabProps {
   concept: string;
   guidedAction: React.ReactNode;
   workedExample: React.ReactNode;
-  quickCheck: QuickCheckSpec;
+  quickCheck?: QuickCheckSpec;
   onEnterGuided: () => void;
   formula: string;
   children: React.ReactNode;
@@ -43,41 +42,33 @@ interface LabProps {
   visual: React.ReactNode;
 }
 
-function Lab({ question, predictionQuestion, scenario, concept, guidedAction, workedExample, quickCheck, onEnterGuided, formula, children, result, note, visual }: LabProps) {
+function Lab({ question, scenario, concept, guidedAction, workedExample, onEnterGuided, formula, children, result, note, visual }: LabProps) {
   const [learningMode, setLearningMode] = useState<'guiado' | 'livre'>('guiado');
   const practice = practiceByQuestion[question];
   const activityId = activityIdByQuestion[question] ?? 'geral';
   const activitySpec = lessonActivities[activityId];
-  const [predictionNote, setPredictionNote] = useState<string>(() => {
-    try {
-      return window.localStorage.getItem(`ml-project-prediction-${activityId}`) ?? '';
-    } catch {
-      return '';
-    }
-  });
-
-  useEffect(() => {
-    try {
-      setPredictionNote(window.localStorage.getItem(`ml-project-prediction-${activityId}`) ?? '');
-    } catch {
-      setPredictionNote('');
-    }
-  }, [activityId]);
-
-  const handlePredictionChange = (value: string) => {
-    setPredictionNote(value);
-    try {
-      window.localStorage.setItem(`ml-project-prediction-${activityId}`, value);
-    } catch {
-      // Ignora erro de armazenamento local
-    }
-  };
 
   return <>
-    <div className="lab-intro"><span className="section-number">01 / ENTENDA O PROBLEMA</span><h2>{question}</h2><p>{scenario}</p><p className="concept-line"><strong>Ideia principal:</strong> {concept}</p><div className="learning-mode" role="group" aria-label="Modo de aprendizagem"><button aria-pressed={learningMode === 'guiado'} onClick={() => { if (learningMode !== 'guiado') onEnterGuided(); setLearningMode('guiado'); }} type="button">Modo aula</button><button aria-pressed={learningMode === 'livre'} onClick={() => setLearningMode('livre')} type="button">Aprofundamento opcional</button></div><p className="mode-hint">{learningMode === 'guiado' ? 'Siga apenas a ação indicada para este encontro. O aprofundamento fica disponível depois da atividade principal.' : 'Controles avançados e vistas 3D estão liberados. Voltar ao modo aula restaura o exercício obrigatório.'}</p></div>
+    <div className="lab-intro">
+      <span className="section-number">01 / ENTENDA O PROBLEMA E O CONCEITO</span>
+      <h2>{question}</h2>
+      <p>{scenario}</p>
+      <p className="concept-line"><strong>Ideia principal:</strong> {concept}</p>
+      {practice && (
+        <div style={{ marginTop: '0.75rem', display: 'grid', gap: '0.35rem' }}>
+          <p><strong>Onde este modelo ajuda:</strong> {practice.use}</p>
+          <p><strong>Onde exige cuidado (limites):</strong> {practice.limit}</p>
+        </div>
+      )}
+      <div className="learning-mode" role="group" aria-label="Modo de aprendizagem">
+        <button aria-pressed={learningMode === 'guiado'} onClick={() => { if (learningMode !== 'guiado') onEnterGuided(); setLearningMode('guiado'); }} type="button">Modo aula</button>
+        <button aria-pressed={learningMode === 'livre'} onClick={() => setLearningMode('livre')} type="button">Aprofundamento opcional</button>
+      </div>
+      <p className="mode-hint">{learningMode === 'guiado' ? '1º Responda à Pergunta 1 lá embaixo (sua previsão) -> 2º Mexa no controle abaixo -> 3º Responda às Perguntas 2 e 3.' : 'Controles avançados e vistas 3D estão liberados. Voltar ao modo aula restaura o exercício principal.'}</p>
+    </div>
     <div className="lab-grid">
       <section className="visual-card" aria-label="Visualização do experimento">
-        <div className="visual-card-head"><span className="tiny-label">EXPERIMENTO VISUAL</span><span className="synthetic-badge">Dados sintéticos</span></div>
+        <div className="visual-card-head"><span className="tiny-label">02 / EXPERIMENTO VISUAL</span><span className="synthetic-badge">Dados sintéticos</span></div>
         <div className="visual-workspace">
           <div className="visual-stage">{visual}</div>
           <aside className="visual-sidebar" aria-label="Controles e resultados do experimento">
@@ -86,19 +77,10 @@ function Lab({ question, predictionQuestion, scenario, concept, guidedAction, wo
           </aside>
         </div>
       </section>
-      <section className="control-card prediction-card">
-        <div className="control-card-head">
-          <span className="section-number">02 / PREVEJA E EXPERIMENTE</span>
-          <h3>{learningMode === 'guiado' ? 'Faça um teste de cada vez' : 'Controle o modelo'}</h3>
-        </div>
-        <div className="prediction-prompt"><label htmlFor="prediction-note">Antes de alterar: {predictionQuestion}</label><textarea id="prediction-note" onChange={(event) => handlePredictionChange(event.target.value)} placeholder="Eu acho que..." rows={2} value={predictionNote} /></div>
-      </section>
     </div>
     {learningMode === 'guiado' && <div className="worked-card"><span className="section-number">03 / VEJA A CONTA ACONTECER</span>{workedExample}</div>}
     <section className="math-card math-card-wide"><span className="section-number">04 / LIGUE À MATEMÁTICA</span><div className="formula">{formula.split('•').map((expression, index) => <span className="formula-expression" key={`${question}-formula-${index}`}>{expression.trim()}</span>)}</div><p>{note}</p></section>
     {activitySpec && <LessonActivitySheet spec={activitySpec} />}
-    {learningMode === 'guiado' && <QuickCheck spec={quickCheck} />}
-    {practice && <section className="practice-card"><span className="section-number">06 / APLIQUE E QUESTIONE</span><h3>Uma pergunta para levar adiante</h3><p>{practice.task}</p><div><p><strong>Onde ajuda:</strong> {practice.use}</p><p><strong>Onde exige cuidado:</strong> {practice.limit}</p></div></section>}
   </>;
 }
 
