@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Alinhamento Qualificação v8 & CEP — PROFCOMP/UFPA</title>
+  <style>
+    /* PALETA ESTRITA DE 3 CORES (60-30-10)
+       1. Papel Editorial (60%): #F4F2ED
+       2. Tinta Obsidiana (30%): #121316
+       3. Terracota Editorial (10%): #C84B31
+    */
+    :root {
+      --paper: #F4F2ED;
+      --ink: #121316;
+      --accent: #C84B31;
+      --ink-70: rgba(18, 19, 22, 0.78);
+      --ink-45: rgba(18, 19, 22, 0.52);
+      --ink-15: rgba(18, 19, 22, 0.16);
+      --ink-06: rgba(18, 19, 22, 0.05);
+      --accent-10: rgba(200, 75, 49, 0.09);
+      --font-sans: Arial, Helvetica, 'Segoe UI', sans-serif;
+      --font-serif: Georgia, 'Times New Roman', Times, serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background-color: var(--paper);
+      color: var(--ink);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Cabeçalho Superior */
+    .topbar {
+      border-bottom: 1px solid var(--ink-15);
+      padding: 1rem 2.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      background: var(--paper);
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .brand-tag {
+      font-family: var(--font-sans);
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--paper);
+      background: var(--ink);
+      padding: 0.25rem 0.65rem;
+    }
+
+    .brand-title {
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--ink);
+    }
+
+    .brand-meta {
+      font-size: 0.82rem;
+      color: var(--ink-70);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+    }
+
+    .btn {
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      padding: 0.5rem 0.95rem;
+      border: 1px solid var(--ink);
+      background: transparent;
+      color: var(--ink);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .btn:hover {
+      background: var(--ink);
+      color: var(--paper);
+    }
+
+    .btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: var(--paper);
+    }
+
+    /* Barra de Progresso & Navegação de Slides */
+    .nav-bar {
+      max-width: 1180px;
+      width: 100%;
+      margin: 1.75rem auto 0;
+      padding: 0 2.5rem;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.75rem;
+    }
+
+    .nav-step {
+      font-family: var(--font-sans);
+      text-align: left;
+      background: transparent;
+      border: none;
+      border-top: 2px solid var(--ink-15);
+      padding: 0.65rem 0 0.25rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      color: var(--ink-45);
+    }
+
+    .nav-step:hover {
+      border-top-color: var(--ink);
+      color: var(--ink);
+    }
+
+    .nav-step.active {
+      border-top: 3px solid var(--accent);
+      color: var(--ink);
+    }
+
+    .nav-num {
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: block;
+      margin-bottom: 0.15rem;
+    }
+
+    .nav-step.active .nav-num {
+      color: var(--accent);
+    }
+
+    .nav-label {
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+
+    /* Palco Principal */
+    .stage {
+      flex: 1;
+      max-width: 1180px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.75rem 2.5rem 2.5rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .slide {
+      display: none;
+      animation: reveal 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .slide.active {
+      display: block;
+    }
+
+    @keyframes reveal {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cabeçalho do Slide */
+    .slide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 1.15rem;
+      margin-bottom: 1.65rem;
+      gap: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .kicker {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      margin-bottom: 0.35rem;
+    }
+
+    h1 {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 2.1rem;
+      line-height: 1.2;
+      color: var(--ink);
+    }
+
+    .slide-status {
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 0.35rem 0.75rem;
+      border: 1px solid var(--ink);
+      color: var(--ink);
+    }
+
+    /* Roteiro de Fala */
+    .speaker-note {
+      background: var(--accent-10);
+      border-left: 4px solid var(--accent);
+      padding: 1.1rem 1.4rem;
+      margin-bottom: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    body.hide-notes .speaker-note {
+      display: none;
+    }
+
+    .speaker-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+
+    .speaker-quote {
+      font-family: var(--font-serif);
+      font-size: 1.02rem;
+      color: var(--ink);
+    }
+
+    /* Grids Editoriais */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      border-top: 1px solid var(--ink-15);
+      border-left: 1px solid var(--ink-15);
+      margin-bottom: 1.75rem;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.75rem;
+    }
+
+    .metric-cell {
+      padding: 1.5rem 1.6rem;
+      border-right: 1px solid var(--ink-15);
+      border-bottom: 1px solid var(--ink-15);
+    }
+
+    .metric-value {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: 2.3rem;
+      line-height: 1.1;
+      color: var(--accent);
+      margin-bottom: 0.45rem;
+    }
+
+    .metric-title {
+      font-size: 0.98rem;
+      font-weight: 700;
+      margin-bottom: 0.35rem;
+      color: var(--ink);
+    }
+
+    .metric-desc {
+      font-size: 0.9rem;
+      color: var(--ink-70);
+    }
+
+    /* Blocos de Conteúdo */
+    .panel {
+      border: 1px solid var(--ink-15);
+      padding: 1.5rem 1.75rem;
+    }
+
+    .panel-dark {
+      background: var(--ink);
+      color: var(--paper);
+      border-color: var(--ink);
+    }
+
+    .panel h3 {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-bottom: 0.9rem;
+      color: var(--accent);
+    }
+
+    .panel-dark h3 {
+      color: var(--accent);
+    }
+
+    .panel p {
+      font-size: 0.95rem;
+      color: var(--ink-70);
+    }
+
+    .panel-dark p {
+      color: var(--paper);
+      font-size: 1.02rem;
+      line-height: 1.6;
+    }
+
+    .clean-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+
+    .clean-list li {
+      font-size: 0.9rem;
+      color: var(--ink-70);
+      padding-left: 1.25rem;
+      position: relative;
+    }
+
+    .clean-list li strong {
+      color: var(--ink);
+      font-weight: 600;
+    }
+
+    .clean-list li::before {
+      content: "—";
+      position: absolute;
+      left: 0;
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Tabela Editorial */
+    .table-editorial {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+      border-top: 1px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+    }
+
+    .table-editorial th {
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      text-align: left;
+      padding: 0.75rem 0.85rem;
+      border-bottom: 1px solid var(--ink);
+      color: var(--ink);
+      background: var(--ink-06);
+    }
+
+    .table-editorial td {
+      padding: 0.65rem 0.85rem;
+      border-bottom: 1px solid var(--ink-15);
+      color: var(--ink-70);
+      vertical-align: top;
+    }
+
+    .table-editorial td strong {
+      color: var(--ink);
+    }
+
+    .num-col {
+      font-family: var(--font-sans);
+      font-weight: 700;
+      color: var(--accent) !important;
+      width: 3rem;
+    }
+
+    .pill-instrument {
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--ink);
+      border-bottom: 1.5px solid var(--accent);
+      padding-bottom: 1px;
+    }
+
+    /* Rodapé de Navegação */
+    .footer-nav {
+      margin-top: 2.25rem;
+      padding-top: 1rem;
+      border-top: 1px solid var(--ink-15);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .footer-hint {
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      color: var(--ink-45);
+    }
+
+    @media (max-width: 860px) {
+      .grid-3, .grid-2, .nav-bar {
+        grid-template-columns: 1fr;
+      }
+      h1 { font-size: 2.1rem; }
+    }
+
+    @media print {
+      .topbar, .nav-bar, .footer-nav { display: none !important; }
+      .stage { padding: 0; }
+      .slide { display: block !important; page-break-after: always; margin-bottom: 2rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-tag">PROFCOMP / UFPA</span>
+      <span class="brand-title">Alinhamento de Qualificação (v8) & Submissão CEP</span>
+      <span class="brand-meta">Luiz Gabriel B. da Conceição • Orientador: Prof. Dr. Marcus Braga</span>
+    </div>
+    <div class="controls">
+      <button class="btn" onclick="window.print()">
+        Exportar PDF
+      </button>
+    </div>
+  </header>
+
+  <nav class="nav-bar" id="stepNav">
+    <button class="nav-step active" onclick="goToSlide(0)">
+      <span class="nav-num">01</span>
+      <span class="nav-label">Síntese Executiva</span>
+    </button>
+    <button class="nav-step" onclick="goToSlide(1)">
+      <span class="nav-num">02</span>
+      <span class="nav-label">Campo & 35 Alunos</span>
+    </button>
+    <button class="nav-step" onclick="goToSlide(2)">
+      <span class="nav-num">03</span>
+      <span class="nav-label">8 Encontros & Teoria</span>
+    </button>
+    <button class="nav-step" onclick="goToSlide(3)">
+      <span class="nav-num">04</span>
+      <span class="nav-label">Blindagem CEP (A–M)</span>
+    </button>
+    <button class="nav-step" onclick="goToSlide(4)">
+      <span class="nav-num">05</span>
+      <span class="nav-label">Cronograma & Decisões</span>
+    </button>
+  </nav>
+
+  <main class="stage">
+
+    <!-- SLIDE 01 -->
+    <section class="slide active">
+      <div class="slide-header">
+        <div>
+          <div class="kicker">01 / Visão Executiva</div>
+          <h1>Versão 8 pronta para a Plataforma Brasil</h1>
+        </div>
+        <span class="slide-status">73 Páginas • Compilado sem pendências</span>
+      </div>
+
+      <div class="grid-3">
+        <div class="metric-cell">
+          <div class="metric-value">35 alunos</div>
+          <div class="metric-title">Censo de 1 Turma Regular</div>
+          <p class="metric-desc">Escola Estadual Celso Rodrigues (Santo Antônio do Tauá/PA), disciplina de Computação (15 a 18 anos).</p>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-value">8 encontros</div>
+          <div class="metric-title">Sequência Didática Enxuta</div>
+          <p class="metric-desc">Aulas de 50 min focadas na relação entre dados, parâmetros e decisões, sem programação prévia e sem álgebra pesada.</p>
+        </div>
+        <div class="metric-cell">
+          <div class="metric-value">Jan–Fev/27</div>
+          <div class="metric-title">Janela de Aplicação</div>
+          <p class="metric-desc">Protocolo no CEP/ICS-UFPA agora (nov/dez 2026) para coleta no final de janeiro e fevereiro de 2027.</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel panel-dark">
+          <h3>Recorte do Problema</h3>
+          <p>
+            Analisar <strong>o que muda e o que permanece nas explicações escritas dos estudantes</strong> sobre como a origem dos dados e a finalidade da tarefa se articulam às regras, aos parâmetros e aos limites dos modelos ao longo dos 8 encontros.
+          </p>
+        </div>
+        <div class="panel">
+          <h3>Enquadramento Ético</h3>
+          <ul class="clean-list">
+            <li>Classificado uniformemente como <strong>Risco Mínimo</strong> (Res. CNS nº 466/2012).</li>
+            <li>Plataforma executada localmente no navegador (<strong>zero coleta em nuvem ou login</strong>).</li>
+            <li>Produções recolhidas em papel, anonimizadas por código e sem compor nota escolar.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 02 -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="kicker">02 / Desenho de Campo</div>
+          <h1>Coerência entre Amostra e Infraestrutura</h1>
+        </div>
+        <span class="slide-status">35 Estudantes • 20 Computadores + Chromebooks</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Justificativa Amostral & Operação</h3>
+          <ul class="clean-list">
+            <li><strong>Censo da turma (amostragem intencional):</strong> Recorte natural de pesquisa-intervenção em mestrado profissional.</li>
+            <li><strong>Proporção equipamento/aluno resolvida:</strong> 20 desktops fixos + Chromebooks atendem 35 alunos em duplas ou individualmente.</li>
+            <li><strong>Contingência prevista no protocolo:</strong> Caso o laboratório fique indisponível em algum encontro, o experimento é projetado mantendo as pausas individuais de previsão e explicação em papel.</li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <h3>Regras de Consentimento & Inclusão</h3>
+          <ul class="clean-list">
+            <li><strong>Menores de 18 anos:</strong> Assentimento do estudante (TALE) + Consentimento do responsável legal (TCLE).</li>
+            <li><strong>18 anos completos ou mais:</strong> Regra explicitada no Cap. 5 para assinatura de TCLE próprio.</li>
+            <li><strong>Critério de exclusão:</strong> Participação anterior em curso formal de aprendizado de máquina ou ciência de dados.</li>
+            <li><strong>Proteção contra coerção:</strong> Quem não participar da pesquisa realiza a mesma atividade de aula, sem inclusão das folhas no corpus.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 03 -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="kicker">03 / Clareza Didática & Referencial Teórico</div>
+          <h1>Os 8 Encontros: Foco Básico Amarrado ao Cap. 3</h1>
+        </div>
+        <span class="slide-status">Ciclo Prever — Observar — Explicar</span>
+      </div>
+
+      <table class="table-editorial">
+        <thead>
+          <tr>
+            <th>Aula</th>
+            <th>Módulo / Tema</th>
+            <th>Habilidade Básica Trabalhada com o Aluno</th>
+            <th>Produção de Dados</th>
+            <th>Sustentação Teórica (Cap. 3)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="num-col">01</td>
+            <td><strong>Aula Inaugural</strong></td>
+            <td>IA no cotidiano; distinguir <strong>dado de entrada</strong> e <strong>regra/decisão</strong>.</td>
+            <td><span class="pill-instrument">Diagnóstico Inicial (4 itens)</span></td>
+            <td>Mühling et al. (2023); EM13CO10</td>
+          </tr>
+          <tr>
+            <td class="num-col">02</td>
+            <td><strong>Regressão Linear</strong></td>
+            <td>Tabela coletiva da sala, leitura de pontos no plano 2D, reta de tendência e noção de <strong>erro</strong>.</td>
+            <td><span class="pill-instrument">Registro Curto 1 (POE)</span></td>
+            <td>White & Gunstone (1992) — Ciclo POE</td>
+          </tr>
+          <tr>
+            <td class="num-col">03</td>
+            <td><strong>SVM</strong></td>
+            <td><strong>Linha separadora</strong> entre dois grupos (fronteira) e <strong>faixa de segurança</strong> (margem).</td>
+            <td>Anotações docentes</td>
+            <td>Vartiainen et al. (2021); Ainsworth (2006)</td>
+          </tr>
+          <tr>
+            <td class="num-col">04</td>
+            <td><strong><em>k</em>-NN</strong></td>
+            <td>Proximidade no gráfico e impacto de variar o <strong>número de vizinhos (<em>k</em>)</strong> na votação.</td>
+            <td><span class="pill-instrument">Registro Curto 2 (POE)</span></td>
+            <td>White & Gunstone (1992); Black & Wiliam (1998)</td>
+          </tr>
+          <tr>
+            <td class="num-col">05</td>
+            <td><strong>Árvore de Decisão</strong></td>
+            <td>Seguir perguntas condicionais (<strong>“se... então...”</strong>) e limites em casos inéditos.</td>
+            <td>Anotações docentes</td>
+            <td>Limites de generalização; EM13CO11</td>
+          </tr>
+          <tr>
+            <td class="num-col">06</td>
+            <td><strong><em>k</em>-means</strong></td>
+            <td>Agrupar dados <strong>sem rótulos prévios</strong> por proximidade aos centros (centroides).</td>
+            <td><span class="pill-instrument">Registro Curto 3 (POE)</span></td>
+            <td>Contraste classificação × agrupamento</td>
+          </tr>
+          <tr>
+            <td class="num-col">07</td>
+            <td><strong>Comparação Geral</strong></td>
+            <td>Escolher entre <strong>prever número, classificar ou agrupar</strong> conforme a finalidade e os dados.</td>
+            <td>Anotações docentes</td>
+            <td>Gresse von Wangenheim et al. (2022); EM13CO12</td>
+          </tr>
+          <tr>
+            <td class="num-col">08</td>
+            <td><strong>Síntese & Transferência</strong></td>
+            <td>Bloco 1 equivalente ao diagnóstico + Bloco 2 (situação nova) + percepção de uso.</td>
+            <td><span class="pill-instrument">Instrumento Final + Percepção</span></td>
+            <td>Rauber & Gresse von Wangenheim (2023)</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- SLIDE 04 -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="kicker">04 / Auditoria CEP-UFPA</div>
+          <h1>Apêndices Metodológicos e Éticos Completos (A–M)</h1>
+        </div>
+        <span class="slide-status">13 Apêndices Padronizados</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Instrumentos & Matrizes (Apêndices A–F, L, M)</h3>
+          <ul class="clean-list">
+            <li><strong>Ap. A & Ap. C (Pré e Pós-teste):</strong> 4 questões espelhadas nas mesmas operações cognitivas + desafio de transferência.</li>
+            <li><strong>Ap. B & Ap. D:</strong> 3 registros curtos de aula (previsão/observação) + questionário de percepção da interface.</li>
+            <li><strong>Ap. E & Ap. L:</strong> Rubrica analítica (4 dimensões, níveis 0 a 2) + <strong>Matriz de Correspondência Questão–Objetivo–Rubrica</strong>.</li>
+            <li><strong>Ap. F & Ap. M:</strong> Roteiro dos 8 encontros + <strong>Roteiro Estruturado de Anotações Docentes</strong>.</li>
+          </ul>
+        </div>
+
+        <div class="panel">
+          <h3>Termos Obrigatórios Plataforma Brasil (Apêndices G–K)</h3>
+          <ul class="clean-list">
+            <li><strong>Ap. G (TCLE Responsáveis):</strong> Risco mínimo, duas vias rubricadas, guarda por 5 anos e descarte por fragmentação física e apagamento seguro.</li>
+            <li><strong>Ap. H (TALE Menores):</strong> Linguagem acessível ao Ensino Médio com contatos completos do pesquisador e do CEP/ICS-UFPA.</li>
+            <li><strong>Ap. I (Anuência da Escola):</strong> Atualizada para 35 estudantes e coleta no final de janeiro e fevereiro de 2027.</li>
+            <li><strong>Ap. J & Ap. K:</strong> Confidencialidade do 2º avaliador + <strong>Termo de Compromisso do Pesquisador e do Orientador</strong>.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- SLIDE 05 -->
+    <section class="slide">
+      <div class="slide-header">
+        <div>
+          <div class="kicker">05 / Encaminhamento</div>
+          <h1>Cronograma & Deliberações da Reunião</h1>
+        </div>
+        <span class="slide-status">Submissão Imediata • Coleta Jan–Fev/2027</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="panel">
+          <h3>Linha do Tempo (Capítulo 7)</h3>
+          <ul class="clean-list">
+            <li><strong>Nov – Dez / 2026:</strong> Qualificação, assinatura da anuência escolar e protocolo na Plataforma Brasil (CEP/ICS-UFPA).</li>
+            <li><strong>Dez / 2026 – Jan / 2027:</strong> Tramitação ética no CEP e atendimento a eventuais pendências.</li>
+            <li><strong>Final de Jan – Fev / 2027:</strong> Aplicação dos 8 encontros com a turma de 35 alunos (após aprovação do CEP).</li>
+            <li><strong>Mar – Mai / 2027:</strong> Codificação, aferição pelo 2º avaliador (20% do corpus) e análise pela rubrica.</li>
+            <li><strong>Jun – Jul / 2027:</strong> Redação final da dissertação, devolutiva na escola e Defesa.</li>
+          </ul>
+        </div>
+
+        <div class="panel panel-dark">
+          <h3>3 Confirmações para Hoje</h3>
+          <ul class="clean-list" style="gap: 1rem;">
+            <li style="color: var(--paper);"><strong style="color: var(--paper);">01. Validar recorte e calendário:</strong> De acordo com 1 turma de 35 alunos e coleta no final de janeiro e fevereiro de 2027?</li>
+            <li style="color: var(--paper);"><strong style="color: var(--paper);">02. Assinaturas Plataforma Brasil:</strong> Assinar o <em>Termo de Compromisso dos Pesquisadores</em> (Apêndice K) e a <em>Folha de Rosto</em>.</li>
+            <li style="color: var(--paper);"><strong style="color: var(--paper);">03. Banca de Qualificação:</strong> Confirmar composição da banca e data de envio da versão 8 final.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer-nav">
+      <button class="btn" onclick="prevSlide()">← Anterior</button>
+      <span class="footer-hint">Navegação por teclado: setas ← e →</span>
+      <button class="btn" onclick="nextSlide()">Próximo →</button>
+    </footer>
+
+  </main>
+
+  <script>
+    let currentSlide = 0;
+    const slides = document.querySelectorAll('.slide');
+    const steps = document.querySelectorAll('.nav-step');
+
+    function goToSlide(index) {
+      slides.forEach((s, i) => s.classList.toggle('active', i === index));
+      steps.forEach((p, i) => p.classList.toggle('active', i === index));
+      currentSlide = index;
+    }
+
+    function nextSlide() {
+      goToSlide((currentSlide + 1) % slides.length);
+    }
+
+    function prevSlide() {
+      goToSlide((currentSlide - 1 + slides.length) % slides.length);
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowRight') nextSlide();
+      if (e.key === 'ArrowLeft') prevSlide();
+    });
+  </script>
+</body>
+</html>
